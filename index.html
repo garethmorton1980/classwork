@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Classwork</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<style>
+:root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--ink:#17191c;--mute:#5b616a;--line:#dfe2e6;--in:#14603a;--miss:#b3261e;--missbg:#fdecea}
+@media (prefers-color-scheme:dark){:root{--bg:#111315;--card:#1b1e21;--ink:#eef0f2;--mute:#a7adb5;--line:#33383d;--in:#7fd6a5;--miss:#ff9c93;--missbg:#3a1f1d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 16px 48px}h1{font-size:28px;line-height:1.2;margin:0}h2{font-size:19px;margin:0 0 8px}
+p{margin:6px 0}.mute{color:var(--mute);font-size:15px}section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:16px}
+.big{font-size:21px;font-weight:650;margin:0}.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:10px}.bar b{display:block;height:100%;background:var(--in)}
+ul{list-style:none;margin:0;padding:0}li{display:flex;gap:12px;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding:9px 0}li:first-child{border-top:0}li small{display:block;color:var(--mute);font-size:14px}
+li em{font-style:normal;white-space:nowrap;font-size:15px;color:var(--in)}li em.m{color:var(--miss);font-weight:650}li em.a{color:var(--mute)}
+.need{background:var(--missbg);border-color:transparent}.need li{border-color:var(--line)}
+</style></head><body><main id="m"><p>Loading</p></main>
+<script>
+(async()=>{
+const m=document.getElementById('m'),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const stop=(h,t)=>m.replaceChildren(el('h1',h),el('p',t));
+const code=location.hash.slice(1);
+if(!/^[\w-]{22}$/.test(code))return stop('This link is incomplete','Please open the full link from your email, including everything after the # sign.');
+try{
+  const enc=new TextEncoder(),h=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s+code)));
+  const id=[...await h('page:')].slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join('');
+  const r=await fetch('d/'+id+'.txt',{cache:'no-store'});
+  if(r.status===404)return stop('This link is no longer in use','Please ask your child\'s teacher for the new link.');
+  if(!r.ok)throw 0;
+  const raw=Uint8Array.from(atob((await r.text()).trim()),c=>c.charCodeAt(0)),key=await crypto.subtle.importKey('raw',await h('key:'),'AES-GCM',false,['decrypt']);
+  const d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12))));
+  const inn=d.w.filter(x=>x.s===1).length,miss=d.w.filter(x=>x.s===0),abs=d.w.filter(x=>x.s==='A').length;
+  document.title=d.n+"'s classwork";
+  const item=(x,st)=>{const li=el('li'),s=el('span',x.t);s.append(el('small','Week '+x.w));li.append(s);if(st)li.append(el('em',x.s===1?'✓ Handed in':x.s==='A'?'Absent':'Missing',x.s===1?'':x.s==='A'?'a':'m'));return li};
+  const top=el('section'),bar=el('div',null,'bar'),b=el('b');b.style.width=(d.w.length?inn/d.w.length*100:0)+'%';bar.append(b);
+  top.append(el('p',`${inn} of ${d.w.length} pieces handed in`,'big'),el('p',[miss.length?miss.length+' missing':'Nothing is missing',abs?abs+' absent':''].filter(Boolean).join(', '),'mute'),bar);
+  const out=[el('h1',d.n+"'s classwork"),el('p',d.g+'. Updated '+new Date(d.d).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})+'.','mute'),top];
+  if(miss.length){const s=el('section',null,'need'),u=el('ul');s.append(el('h2','Still to hand in'),u);miss.forEach(x=>u.append(item(x)));out.push(s)}
+  const all=el('section'),u=el('ul');all.append(el('h2','All work, newest first'),u);[...d.w].reverse().forEach(x=>u.append(item(x,1)));
+  out.push(all,el('p','This page shows whether work has been handed in. It does not show results. New work can take a few days to appear. Please keep this link within your family.','mute'));
+  m.replaceChildren(...out);
+}catch{stop('This page could not be opened','Please check your internet connection and try again. If it still does not open, ask your child\'s teacher.')}
+})();
+addEventListener('hashchange',()=>location.reload());
+</script></body></html>
